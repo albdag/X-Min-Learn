@@ -27,6 +27,124 @@ from base import *
 from threads import NpvThread, RoiDetectionThread
 
 
+class FileFilter:
+    type _FileType = Literal[
+        "Project",
+        "InputMap",
+        "MineralMap",
+        "RoiMap",
+        "Mask",
+        "Image",
+        "Dataset",
+        "Model",
+    ]
+    _INPUT_FILTERS: ClassVar[dict[str, tuple[str, ...]]] = {
+        "Project": ("X-Min Learn Project (*.xmj)",),
+        "InputMap": (
+            "All supported (*.txt *.gz)",
+            # in future add proper extension here
+            "ASCII Map (*.txt *.gz)",
+        ),
+        "MineralMap": (
+            "All supported (*.mmp *.txt *.gz)",
+            "Mineral Map (*.mmp)",
+            "ASCII Map (*.txt *.gz)",
+        ),
+        "RoiMap": ("Roi Map (*.rmp)",),
+        "Mask": (
+            "All supported (*.msk *.txt)",
+            "Mask (*.msk)",
+            "Text File (*.txt)",
+        ),
+        "Image": (
+            "All supported (*.bmp *.jpg *.jpeg *.png *.tiff *.tif)",
+            "Windows Bitmap (*.bmp)",
+            "JPEG Image (*.jpg *.jpeg)",
+            "Portable Network Graphics (*.png)",
+            "Tagged Image File Format (*.tiff *.tif)",
+        ),
+        "Dataset": ("Comma-Separated Values (*.csv)",),
+        "Model": ("PyTorch Model (*.pth)",),
+    }
+    _OUTPUT_FILTERS: ClassVar[dict[str, tuple[str, ...]]] = {
+        "Project": ("X-Min Learn Project (*.xmj)",),
+        "InputMap": (
+            # in future use proper extension
+            "GNU Zipped ASCII Map (*.gz)",
+            "ASCII Map (*.txt)",
+        ),
+        "MineralMap": ("Mineral Map (*.mmp)",),
+        "RoiMap": ("Roi Map (*.rmp)",),
+        "Mask": ("Mask (*.msk)",),
+        "Dataset": ("Comma-Separated Values (*.csv)",),
+        "Model": ("PyTorch Model (*.pth)",),
+    }
+    _FALLBACK = ("All files (*.*)",)
+
+    def __init__(self, ftype: _FileType):
+        """
+        Helper class to generate standard input and output file filters
+        for open and save file dialogs. The filters can be returned as
+        ready-to-use file filter strings or as a tuple of all supported
+        filters.
+
+        Parameters
+        ----------
+        ftype : _FileType
+            Type of file for which to get input and/or output filters.
+            See type annotation for allowed values.
+        """
+        self._ftype = ftype
+
+    @property
+    def input(self) -> str:
+        """
+        Input file filters as a string.
+
+        Returns
+        -------
+        str
+            Input filter string.
+        """
+        return ";;".join(self.get_input_filters())
+
+    @property
+    def output(self) -> str:
+        """
+        Output file filters as a string.
+
+        Returns
+        -------
+        str
+            Output filter string.
+        """
+        return ";;".join(self.get_output_filters())
+
+    def get_input_filters(self) -> tuple[str, ...]:
+        """
+        Get the supported input filters for this filetype. If no filter
+        is available, a generic "All files" fallback filter is returned.
+
+        Returns
+        -------
+        tuple[str, ...]
+            Input filters.
+        """
+        return self._INPUT_FILTERS.get(self._ftype, self._FALLBACK)
+
+    def get_output_filters(self) -> tuple[str, ...]:
+        """
+        Get the supported output filters for this filetype. If no filter
+        is available, a generic "All files" fallback filter is returned.
+
+        Returns
+        -------
+        tuple[str, ...]
+            Output filters.
+        """
+        return self._OUTPUT_FILTERS.get(self._ftype, self._FALLBACK)
+
+
 class AutoRoiDetector(QW.QDialog):
     roiDrawingRequested = pyqtSignal(RoiMap)
     roimapUpdateRequested = pyqtSignal()
